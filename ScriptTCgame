@@ -1,0 +1,118 @@
+local WindUI = loadstring(game:HttpGet("https://github.com/Footagesus/WindUI/releases/latest/download/main.lua"))()
+
+local Window = WindUI:CreateWindow({
+    Title = "IDK HUB",
+    Icon = "rbxassetid://10723343940",
+    Width = 400,
+    Height = 500,
+})
+
+-- Biến lưu trạng thái
+_G.Speed = false
+_G.InfJump = false
+_G.Hitbox = false
+
+-- Tab 1: Main
+local MainTab = Window:AddTab({ Title = "Main", Icon = "rbxassetid://7733960981" })
+
+MainTab:AddToggle({
+    Title = "Chạy nhanh (Speed)",
+    Callback = function(state)
+        _G.Speed = state
+        local hum = game.Players.LocalPlayer.Character:FindFirstChild("Humanoid")
+        if state then
+            hum.WalkSpeed = 50
+        else
+            hum.WalkSpeed = 16
+        end
+    end
+})
+
+MainTab:AddToggle({
+    Title = "Nhảy vô hạn",
+    Callback = function(state)
+        _G.InfJump = state
+    end
+})
+
+-- Logic nhảy vô hạn
+game:GetService("UserInputService").JumpRequest:Connect(function()
+    if _G.InfJump then
+        game:GetService("Players").LocalPlayer.Character:FindFirstChild("Humanoid"):ChangeState("Jumping")
+    end
+end)
+
+MainTab:AddToggle({
+    Title = "Hitbox (Head)",
+    Callback = function(state)
+        _G.Hitbox = state
+    end
+})
+
+-- Logic Hitbox loop
+game:GetService("RunService").RenderStepped:Connect(function()
+    if _G.Hitbox then
+        for _, v in pairs(game.Players:GetPlayers()) do
+            if v ~= game.Players.LocalPlayer and v.Character and v.Character:FindFirstChild("Head") then
+                v.Character.Head.Size = Vector3.new(5, 5, 5)
+                v.Character.Head.Transparency = 0.5
+                v.Character.Head.CanCollide = false
+            end
+        end
+    else
+        -- Else: Reset kích thước về bình thường
+        for _, v in pairs(game.Players:GetPlayers()) do
+            if v.Character and v.Character:FindFirstChild("Head") then
+                v.Character.Head.Size = Vector3.new(1, 1, 1)
+                v.Character.Head.Transparency = 0
+            end
+        end
+    end
+end)
+
+MainTab:AddToggle({
+    Title = "Anti AFK",
+    Callback = function(state)
+        if state then
+            -- Bật chống AFK
+            game:GetService("Players").LocalPlayer.Idled:Connect(function()
+                game:GetService("VirtualUser"):Button2Down(Vector2.new(0,0),workspace.CurrentCamera.CFrame)
+                wait(1)
+                game:GetService("VirtualUser"):Button2Up(Vector2.new(0,0),workspace.CurrentCamera.CFrame)
+            end)
+        else
+            -- Trong Roblox, sự kiện Idled không thể tắt sau khi đã Connect
+        end
+    end
+})
+
+-- Tab 2: Misc
+local MiscTab = Window:AddTab({ Title = "Misc", Icon = "rbxassetid://7733992039" })
+
+MiscTab:AddToggle({
+    Title = "ESP (Hiện khung)",
+    Callback = function(state)
+        if state then
+            print("ESP Bật") -- Bạn có thể thêm folder Highlight vào đây
+        else
+            print("ESP Tắt")
+        end
+    end
+})
+
+MiscTab:AddButton({
+    Title = "Rejoin Server",
+    Callback = function()
+        game:GetService("TeleportService"):Teleport(game.PlaceId, game:GetService("Players").LocalPlayer)
+    end
+})
+
+MiscTab:AddButton({
+    Title = "Đổi Server khác",
+    Callback = function()
+        local servers = game:GetService("HttpService"):JSONDecode(game:HttpGet("https://games.roblox.com/v1/games/" .. game.PlaceId .. "/servers/Public?limit=100"))
+        if #servers.data > 0 then
+            game:GetService("TeleportService"):TeleportToPlaceInstance(game.PlaceId, servers.data[math.random(1, #servers.data)].id)
+        end
+    end
+})
